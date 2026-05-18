@@ -1,0 +1,34 @@
+/**
+ * Cloudflare Workers configuration for the Mike Next.js frontend.
+ *
+ * Used by the `npm run deploy` / `npm run preview` scripts, which build the
+ * Next.js app with @opennextjs/cloudflare and then hand the output to
+ * Wrangler.
+ *
+ * Public NEXT_PUBLIC_* values are baked into the build. Set them in your
+ * shell or CI before running the build. Server-side secrets (Supabase
+ * service key, R2 keys) must be added via:
+ *   wrangler secret put NEXT_PUBLIC_SUPABASE_URL
+ *   wrangler secret put SUPABASE_SECRET_KEY
+ *   wrangler secret put R2_ENDPOINT_URL
+ *   wrangler secret put R2_ACCESS_KEY_ID
+ *   wrangler secret put R2_SECRET_ACCESS_KEY
+ *   wrangler secret put R2_BUCKET_NAME
+ *
+ * The `assets` and `main` paths point at the OpenNext build output and must
+ * stay in sync with `open-next.config.ts`.
+ */
+{
+    "$schema": "node_modules/wrangler/config-schema.json",
+    "name": "mike",
+    "main": ".open-next/worker.js",
+    "compatibility_date": "2025-09-23",
+    "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+    "assets": {
+        "binding": "ASSETS",
+        "directory": ".open-next/assets"
+    },
+    "observability": {
+        "enabled": true
+    }
+}
