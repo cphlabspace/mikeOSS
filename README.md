@@ -122,3 +122,19 @@ npm run build --prefix backend
 npm run build --prefix frontend
 npm run lint --prefix frontend
 ```
+
+## Deployment
+
+To launch Mike as a public website, see [`DEPLOYMENT.md`](./DEPLOYMENT.md).
+It covers Cloudflare Workers, Vercel, Fly.io, Render, Railway, and plain
+Docker, plus the Supabase / R2 / model-provider setup that has to happen
+alongside the app deploy.
+
+For a quick self-hosted run of the whole stack:
+
+```bash
+cp backend/.env.example backend/.env
+cp frontend/.env.local.example frontend/.env.local
+# edit both files, then:
+docker compose up --build
+```
