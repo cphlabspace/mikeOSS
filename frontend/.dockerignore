@@ -1,0 +1,15 @@
+node_modules
+.next
+.open-next
+out
+build
+dist
+.env
+.env.*
+!.env.local.example
+!.env.example
+*.log
+.DS_Store
+bun.lock
+.vercel
+coverage
