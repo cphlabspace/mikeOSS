@@ -58,6 +58,25 @@ export type ContractExtractionStatus =
   | "ready"
   | "error";
 
+export type ContractCellFlag = "green" | "grey" | "yellow" | "red";
+
+export interface ContractAnalysisColumn {
+  index: number;
+  name: string;
+  format?: string;
+  summary: string;
+  flag: ContractCellFlag;
+  reasoning: string;
+}
+
+export interface ContractAnalysis {
+  workflow_id: string;
+  workflow_title: string;
+  model: string;
+  generated_at: string;
+  columns: ContractAnalysisColumn[];
+}
+
 export interface Contract {
   id: string;
   user_id: string;
@@ -75,6 +94,7 @@ export interface Contract {
   extraction_status: ContractExtractionStatus;
   extraction_error: string | null;
   extraction_model: string | null;
+  analysis: ContractAnalysis | null;
   created_at: string;
   updated_at: string;
 }

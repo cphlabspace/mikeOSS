@@ -15,6 +15,7 @@ import type {
     Contract,
     ContractUpdatePayload,
 } from "@/app/components/shared/types";
+import { ContractAnalysisView } from "@/app/components/contracts/ContractAnalysisView";
 import { ContractDetailForm } from "@/app/components/contracts/ContractDetailForm";
 import { ContractStatusPill } from "@/app/components/contracts/ContractStatusPill";
 
@@ -205,37 +206,64 @@ export default function ContractDetailPage() {
                 </div>
             </header>
 
-            <div className="flex flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-hidden">
-                <div className="flex-1 overflow-y-auto px-4 sm:px-6 lg:px-10 py-6">
-                    <ContractDetailForm
-                        contract={contract}
-                        onSave={handleSave}
-                        onReextract={handleReextract}
-                    />
-                </div>
-                <div className="border-t border-gray-100 lg:w-1/2 lg:border-l lg:border-t-0 bg-gray-50/50">
-                    <div className="flex h-full min-h-[480px] flex-col">
-                        <div className="border-b border-gray-100 px-4 py-2 text-xs font-medium text-gray-600">
-                            Source document
-                        </div>
-                        {docUrlError ? (
-                            <div className="m-4 rounded-md border border-amber-100 bg-amber-50 px-3 py-2 text-xs text-amber-700">
-                                Could not load document preview:{" "}
-                                {docUrlError}
-                            </div>
-                        ) : docUrl ? (
-                            <iframe
-                                src={docUrl}
-                                title="Contract document"
-                                className="h-full w-full flex-1 bg-white"
-                            />
-                        ) : (
-                            <div className="flex flex-1 items-center justify-center text-xs text-gray-500">
-                                <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" />
-                                Loading preview…
-                            </div>
-                        )}
+            <div className="flex flex-1 flex-col overflow-y-auto">
+                <div className="flex flex-col lg:flex-row lg:items-stretch border-b border-gray-100">
+                    <div className="flex-1 px-4 sm:px-6 lg:px-10 py-6">
+                        <ContractDetailForm
+                            contract={contract}
+                            onSave={handleSave}
+                            onReextract={handleReextract}
+                        />
                     </div>
+                    <div className="border-t border-gray-100 lg:w-[44%] lg:border-l lg:border-t-0 bg-gray-50/50">
+                        <div className="flex h-full min-h-[420px] flex-col">
+                            <div className="border-b border-gray-100 px-4 py-2 text-xs font-medium text-gray-600">
+                                Source document
+                            </div>
+                            {docUrlError ? (
+                                <div className="m-4 rounded-md border border-amber-100 bg-amber-50 px-3 py-2 text-xs text-amber-700">
+                                    Could not load document preview:{" "}
+                                    {docUrlError}
+                                </div>
+                            ) : docUrl ? (
+                                <iframe
+                                    src={docUrl}
+                                    title="Contract document"
+                                    className="h-full min-h-[420px] w-full flex-1 bg-white"
+                                />
+                            ) : (
+                                <div className="flex flex-1 items-center justify-center text-xs text-gray-500">
+                                    <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" />
+                                    Loading preview…
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                </div>
+
+                <div className="px-4 sm:px-6 lg:px-10 py-6">
+                    {contract.analysis ? (
+                        <ContractAnalysisView analysis={contract.analysis} />
+                    ) : isExtracting ? (
+                        <div className="flex items-center gap-2 rounded-md border border-blue-100 bg-blue-50 px-3 py-3 text-xs text-blue-700">
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                            Running Commercial Agreement Review against the
+                            document. This usually takes 20–60 seconds; the
+                            page will update automatically.
+                        </div>
+                    ) : contract.extraction_status === "error" ? (
+                        <div className="rounded-md border border-amber-100 bg-amber-50 px-3 py-3 text-xs text-amber-700">
+                            Analysis didn&apos;t finish — try{" "}
+                            <strong>Re-extract from document</strong> above. If
+                            it keeps failing, check that you have an LLM
+                            provider key configured in{" "}
+                            <strong>Account → Models &amp; API Keys</strong>.
+                        </div>
+                    ) : (
+                        <div className="rounded-md border border-gray-100 bg-gray-50 px-3 py-3 text-xs text-gray-500">
+                            No analysis available yet.
+                        </div>
+                    )}
                 </div>
             </div>
         </div>
