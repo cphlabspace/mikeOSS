@@ -7,6 +7,7 @@ import {
     FolderOpen,
     Table2,
     Library,
+    FileSignature,
     User,
     ChevronsUpDown,
     ChevronDown,
@@ -24,6 +25,7 @@ import type { MikeProject } from "@/app/components/shared/types";
 const NAV_ITEMS = [
     { href: "/assistant", label: "Assistant", icon: MessageSquare },
     { href: "/projects", label: "Projects", icon: FolderOpen },
+    { href: "/contracts", label: "Contracts", icon: FileSignature },
     { href: "/tabular-reviews", label: "Tabular Review", icon: Table2 },
     { href: "/workflows", label: "Workflows", icon: Library },
 ];
