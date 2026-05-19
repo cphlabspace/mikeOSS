@@ -1,2 +1,33 @@
+# Nixpacks build configuration for Railway / any Nixpacks-based host.
+#
+# The Mike backend converts DOCX/DOC uploads to PDF for in-app
+# previews. That conversion is done by the `libreoffice-convert` npm
+# package, which shells out to the `soffice` (LibreOffice) binary
+# installed in the container. None of the default Nixpacks Node
+# providers include LibreOffice, so we pin it here.
+#
+# Why fonts are listed too: LibreOffice will technically run without
+# them, but DOCX → PDF rendition produces garbled or blank documents
+# without a basic Latin font set. liberation_ttf covers Times/Arial,
+# dejavu_fonts covers most extended Latin/Cyrillic, and noto-fonts is
+# the catch-all for CJK and other scripts that occasionally appear in
+# legal documents.
+#
+# If you change this file, hit /health/conversion on the deployed
+# backend afterwards to verify soffice still spawns successfully and
+# a tiny test conversion produces a non-empty PDF.
+
 [phases.setup]
-nixPkgs = ["...", "libreoffice"]
+nixPkgs = [
+    "...",
+    "libreoffice",
+    "liberation_ttf",
+    "dejavu_fonts",
+    "noto-fonts",
+]
+
+[phases.install]
+# Default install: `npm ci`.
+
+[start]
+cmd = "npm start"
