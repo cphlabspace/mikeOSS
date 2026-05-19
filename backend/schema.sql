@@ -368,6 +368,7 @@ create table if not exists public.contracts (
         check (extraction_status in ('pending', 'processing', 'ready', 'error')),
     extraction_error text,
     extraction_model text,
+    analysis jsonb,
     created_at timestamptz not null default now(),
     updated_at timestamptz not null default now()
 );

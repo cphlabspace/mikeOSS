@@ -17,12 +17,24 @@ import {
 } from "../lib/storage";
 import { convertedPdfKey, docxToPdf } from "../lib/convert";
 import {
-    extractContractFields,
-    extractContractTextFromBuffer,
-    normalizeStatus,
-    type ContractExtractedFields,
+    runCommercialAgreementReview,
+    type ContractAnalysis,
+    type ContractDerivedFields,
 } from "../lib/contractExtract";
-import { getUserModelSettings } from "../lib/userSettings";
+
+const STATUSES = new Set([
+    "draft",
+    "active",
+    "expired",
+    "terminated",
+    "archived",
+]);
+
+function normalizeStatus(value: unknown): string | undefined {
+    if (typeof value !== "string") return undefined;
+    const lower = value.trim().toLowerCase();
+    return STATUSES.has(lower) ? lower : undefined;
+}
 
 export const contractsRouter = Router();
 
@@ -49,6 +61,7 @@ type ContractRow = {
     extraction_status: string;
     extraction_error: string | null;
     extraction_model: string | null;
+    analysis: ContractAnalysis | null;
     created_at: string;
     updated_at: string;
 };
@@ -140,14 +153,19 @@ function shapeContract(row: ContractRow): ContractRow & {
     };
 }
 
+/**
+ * Run the Commercial Agreement Review workflow against the uploaded
+ * contract, persist the full analysis on `contracts.analysis`, and
+ * conservatively fill in any structured fields the user has not yet
+ * edited. Designed to be called as a background job (`void`).
+ */
 async function runExtraction(params: {
     contractId: string;
     userId: string;
-    buffer: Buffer;
-    fileType: string;
+    documentId: string;
     filename: string;
 }) {
-    const { contractId, userId, buffer, fileType, filename } = params;
+    const { contractId, userId, documentId, filename } = params;
     const db = createServerSupabase();
     await db
         .from("contracts")
@@ -155,47 +173,68 @@ async function runExtraction(params: {
         .eq("id", contractId);
 
     try {
-        const text = await extractContractTextFromBuffer(buffer, fileType);
-        const settings = await getUserModelSettings(userId, db);
-        const result = await extractContractFields({
+        const { data: existing } = await db
+            .from("contracts")
+            .select("*")
+            .eq("id", contractId)
+            .single();
+        if (!existing) throw new Error("Contract row vanished mid-extraction");
+        const row = existing as unknown as ContractRow;
+
+        const { analysis, derived } = await runCommercialAgreementReview({
+            documentId,
             userId,
-            text,
-            apiKeys: settings.api_keys,
-            model: settings.tabular_model,
         });
-        const fields = result.fields;
 
         const patch: Partial<ContractRow> = {
             extraction_status: "ready",
             extraction_error: null,
-            extraction_model: result.model || null,
+            extraction_model: analysis.model || null,
+            analysis,
         };
-        const assignIfEmpty = (
-            key: keyof ContractExtractedFields & keyof ContractRow,
+
+        const fillIfBlank = <K extends keyof ContractDerivedFields & keyof ContractRow>(
+            key: K,
         ) => {
-            const value = fields[key];
+            const currentValue = row[key];
+            const isBlank =
+                currentValue === null ||
+                currentValue === undefined ||
+                (typeof currentValue === "string" && currentValue.trim() === "");
+            if (!isBlank) return;
+            const derivedValue = derived[key];
             if (
-                value !== null &&
-                value !== undefined &&
-                !(Array.isArray(value) && value.length === 0)
+                derivedValue === null ||
+                derivedValue === undefined ||
+                (Array.isArray(derivedValue) && derivedValue.length === 0)
             ) {
-                (patch as Record<string, unknown>)[key] = value;
+                return;
             }
+            (patch as Record<string, unknown>)[key] = derivedValue;
         };
-        if (fields.title) {
-            patch.title = fields.title;
-        } else {
-            // Strip extension so the default title is friendlier than the raw filename.
-            patch.title = filename.replace(/\.[^.]+$/, "");
+        fillIfBlank("counterparty");
+        fillIfBlank("contract_type");
+        fillIfBlank("effective_date");
+        fillIfBlank("value_amount");
+        fillIfBlank("value_currency");
+        fillIfBlank("summary");
+
+        // Title: fall back to a sensible default if the user hasn't customized it.
+        const provisional = filename.replace(/\.[^.]+$/, "");
+        if (
+            (row.title === provisional || !row.title.trim()) &&
+            derived.counterparty
+        ) {
+            patch.title = `${derived.counterparty} – Commercial Agreement`;
         }
-        assignIfEmpty("counterparty");
-        assignIfEmpty("contract_type");
-        assignIfEmpty("effective_date");
-        assignIfEmpty("expiry_date");
-        assignIfEmpty("value_amount");
-        assignIfEmpty("value_currency");
-        assignIfEmpty("summary");
-        if (fields.tags.length > 0) patch.tags = fields.tags;
+
+        // Tags: union of existing user tags + auto-derived, capped at 10.
+        if (derived.tags.length > 0) {
+            const merged = Array.from(
+                new Set([...(row.tags ?? []), ...derived.tags]),
+            ).slice(0, 10);
+            patch.tags = merged;
+        }
 
         await db.from("contracts").update(patch).eq("id", contractId);
     } catch (err) {
@@ -379,8 +418,7 @@ contractsRouter.post(
             void runExtraction({
                 contractId: row.id,
                 userId,
-                buffer: content,
-                fileType: suffix,
+                documentId,
                 filename,
             });
 
@@ -467,25 +505,11 @@ contractsRouter.post("/:contractId/reextract", requireAuth, async (req, res) => 
 
     const { data: doc } = await db
         .from("documents")
-        .select("file_type, filename, current_version_id")
+        .select("filename")
         .eq("id", existing.document_id)
         .single();
-    if (!doc || !doc.current_version_id) {
+    if (!doc) {
         return void res.status(404).json({ detail: "Document not available" });
-    }
-    const { data: version } = await db
-        .from("document_versions")
-        .select("storage_path")
-        .eq("id", doc.current_version_id as string)
-        .single();
-    if (!version?.storage_path) {
-        return void res.status(404).json({ detail: "Document file missing" });
-    }
-
-    const { downloadFile } = await import("../lib/storage");
-    const raw = await downloadFile(version.storage_path as string);
-    if (!raw) {
-        return void res.status(404).json({ detail: "Document file missing" });
     }
 
     await db
@@ -496,8 +520,7 @@ contractsRouter.post("/:contractId/reextract", requireAuth, async (req, res) => 
     void runExtraction({
         contractId: existing.id,
         userId,
-        buffer: Buffer.from(raw),
-        fileType: doc.file_type as string,
+        documentId: existing.document_id,
         filename: doc.filename as string,
     });
 
