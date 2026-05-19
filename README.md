@@ -2,7 +2,12 @@
 
 Mike is a legal document assistant with a Next.js frontend, an Express backend, Supabase Auth/Postgres, and Cloudflare R2-compatible object storage.
 
-Website: [mikeoss.com](https://mikeoss.com)
+Project website: [mikeoss.com](https://mikeoss.com)
+
+Live deployment:
+
+- App: [mike-oss-woad.vercel.app](https://mike-oss-woad.vercel.app) (Vercel)
+- API: [mikeoss-production-93bb.up.railway.app](https://mikeoss-production-93bb.up.railway.app) (Railway)
 
 ## Contents
 
