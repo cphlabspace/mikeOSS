@@ -2,7 +2,7 @@
 
 import { useCallback, useRef, useState } from "react";
 import { Upload, X, FileText, Loader2, AlertCircle } from "lucide-react";
-import { uploadContract } from "@/app/lib/mikeApi";
+import { getApiBase, uploadContract } from "@/app/lib/mikeApi";
 import type { Contract } from "@/app/components/shared/types";
 
 interface UploadContractDialogProps {
@@ -106,6 +106,8 @@ export function UploadContractDialog({
 
     const allDone =
         queue.length > 0 && queue.every((item) => item.state !== "uploading");
+    const anyFailed = queue.some((item) => item.state === "error");
+    const apiBase = getApiBase();
 
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
@@ -201,6 +203,39 @@ export function UploadContractDialog({
                         className="hidden"
                         onChange={(e) => handleFiles(e.target.files)}
                     />
+
+                    {anyFailed && (
+                        <div className="mt-3 rounded-md border border-amber-100 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+                            <div className="font-medium">
+                                Upload failed — likely causes
+                            </div>
+                            <ul className="mt-1 list-disc pl-4 space-y-0.5">
+                                <li>
+                                    Backend URL the page is using:{" "}
+                                    <code className="rounded bg-white/60 px-1 py-0.5">
+                                        {apiBase}
+                                    </code>
+                                    . If that&apos;s wrong, rebuild the
+                                    frontend with the correct{" "}
+                                    <code>NEXT_PUBLIC_API_BASE_URL</code>.
+                                </li>
+                                <li>
+                                    Backend&apos;s <code>FRONTEND_URL</code>{" "}
+                                    must exactly equal this page&apos;s origin
+                                    so CORS allows the upload.
+                                </li>
+                                <li>
+                                    On free-tier hosts the backend may be
+                                    sleeping — wait a few seconds and try
+                                    again.
+                                </li>
+                                <li>
+                                    Browser DevTools → Network tab will show
+                                    the precise failure mode for this request.
+                                </li>
+                            </ul>
+                        </div>
+                    )}
                 </div>
 
                 <div className="flex items-center justify-end gap-2 px-5 py-3 border-t border-gray-100">
