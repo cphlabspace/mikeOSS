@@ -2,7 +2,12 @@
 
 Mike is a legal document assistant with a Next.js frontend, an Express backend, Supabase Auth/Postgres, and Cloudflare R2-compatible object storage.
 
-Website: [mikeoss.com](https://mikeoss.com)
+Project website: [mikeoss.com](https://mikeoss.com)
+<!-- Add your own deployment URL here once it's live, e.g.
+Live app: https://app.example.com
+-->
+
+> If you've launched your own instance, update the URL above and set the same value in **Settings → Secrets and variables → Actions → Variables** as `PUBLIC_FRONTEND_URL` (and `PUBLIC_BACKEND_URL` for the API) so the bundled uptime monitor can probe it.
 
 ## Contents
 
