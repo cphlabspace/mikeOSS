@@ -11,6 +11,7 @@ import { tabularRouter } from "./routes/tabular";
 import { workflowsRouter } from "./routes/workflows";
 import { userRouter } from "./routes/user";
 import { downloadsRouter } from "./routes/downloads";
+import { contractsRouter } from "./routes/contracts";
 
 const app = express();
 const PORT = process.env.PORT ?? 3001;
@@ -108,6 +109,8 @@ app.post("/chat/:chatId/generate-title", chatCreateLimiter);
 app.post("/single-documents", uploadLimiter);
 app.post("/single-documents/:documentId/versions", uploadLimiter);
 app.post("/projects/:projectId/documents", uploadLimiter);
+app.post("/contracts", uploadLimiter);
+app.post("/contracts/:contractId/reextract", chatLimiter);
 
 app.use("/chat", chatRouter);
 app.use("/projects", projectsRouter);
@@ -118,6 +121,7 @@ app.use("/workflows", workflowsRouter);
 app.use("/user", userRouter);
 app.use("/users", userRouter);
 app.use("/download", downloadsRouter);
+app.use("/contracts", contractsRouter);
 
 app.get("/health", (_req, res) => res.json({ ok: true }));
 

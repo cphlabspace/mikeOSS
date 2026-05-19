@@ -6,6 +6,8 @@
 import { supabase } from "@/lib/supabase";
 import type {
     AssistantEvent,
+    Contract,
+    ContractUpdatePayload,
     MikeChat,
     MikeChatDetailOut,
     MikeCitationAnnotation,
@@ -37,6 +39,16 @@ interface ServerChatDetailOut {
 const API_BASE =
     process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:3001";
 
+/**
+ * The Mike backend URL baked into the current frontend build. Useful for
+ * showing diagnostic info in error UIs ("we tried <url> and got X") so
+ * users can immediately see whether their `NEXT_PUBLIC_API_BASE_URL`
+ * was set correctly at build time.
+ */
+export function getApiBase(): string {
+    return API_BASE;
+}
+
 async function getAuthHeader(): Promise<Record<string, string>> {
     const {
         data: { session },
@@ -45,10 +57,67 @@ async function getAuthHeader(): Promise<Record<string, string>> {
     return { Authorization: `Bearer ${session.access_token}` };
 }
 
+/**
+ * Browsers throw a generic `TypeError: Failed to fetch` for *any* error
+ * that prevents `fetch()` from receiving an HTTP response — CORS,
+ * DNS, mixed content, TLS, connection reset, etc. By the time the
+ * exception reaches our UI we've lost almost all diagnostic info, which
+ * makes user-reported "Failed to fetch" bugs nearly impossible to
+ * triage.
+ *
+ * `safeFetch` wraps `fetch()` and converts those generic errors into
+ * an Error whose message tells the user exactly which URL we tried to
+ * hit and the most likely category of failure, so the same problem
+ * shows up in the UI as e.g. "Could not reach Mike API at
+ * https://api.example.com/contracts (mixed content: page is HTTPS but
+ * API URL is HTTP)" instead of two unhelpful words.
+ */
+async function safeFetch(url: string, init: RequestInit): Promise<Response> {
+    try {
+        return await fetch(url, init);
+    } catch (err) {
+        const inner = err instanceof Error ? err.message : String(err);
+
+        // Best-effort classification — browsers don't expose the
+        // underlying cause, but the page origin vs API origin tells us
+        // a lot about which class of failure is plausible.
+        const reasons: string[] = [];
+        try {
+            const parsed = new URL(url);
+            if (typeof window !== "undefined") {
+                if (
+                    window.location.protocol === "https:" &&
+                    parsed.protocol === "http:"
+                ) {
+                    reasons.push(
+                        "mixed content: page is HTTPS but API URL is HTTP",
+                    );
+                }
+                if (parsed.origin !== window.location.origin) {
+                    reasons.push(
+                        "CORS: the backend must include this page's origin in its FRONTEND_URL env var",
+                    );
+                }
+            }
+        } catch {
+            reasons.push("the API base URL is not a valid URL");
+        }
+        if (reasons.length === 0) {
+            reasons.push("backend may be unreachable, sleeping, or down");
+        }
+
+        throw new Error(
+            `Could not reach the Mike API at ${url} (${reasons.join("; ")}). ` +
+                `Original error: ${inner}`,
+        );
+    }
+}
+
 async function apiRequest<T>(path: string, init?: RequestInit): Promise<T> {
     const authHeaders = await getAuthHeader();
     const { headers: initHeaders, ...restInit } = init ?? {};
-    const response = await fetch(`${API_BASE}${path}`, {
+    const url = `${API_BASE}${path}`;
+    const response = await safeFetch(url, {
         cache: "no-store",
         ...restInit,
         headers: {
@@ -59,8 +128,11 @@ async function apiRequest<T>(path: string, init?: RequestInit): Promise<T> {
     });
 
     if (!response.ok) {
-        const detail = await response.text();
-        throw new Error(detail || `API error: ${response.status}`);
+        const detail = await response.text().catch(() => "");
+        throw new Error(
+            detail ||
+                `API error: ${response.status} ${response.statusText} at ${url}`,
+        );
     }
 
     if (
@@ -317,15 +389,19 @@ export async function uploadDocumentVersion(
     const form = new FormData();
     form.append("file", file);
     if (displayName) form.append("display_name", displayName);
-    const response = await fetch(
-        `${API_BASE}/single-documents/${documentId}/versions`,
-        {
-            method: "POST",
-            headers: { ...authHeaders },
-            body: form,
-        },
-    );
-    if (!response.ok) throw new Error(await response.text());
+    const url = `${API_BASE}/single-documents/${documentId}/versions`;
+    const response = await safeFetch(url, {
+        method: "POST",
+        headers: { ...authHeaders },
+        body: form,
+    });
+    if (!response.ok) {
+        const detail = await response.text().catch(() => "");
+        throw new Error(
+            detail ||
+                `Upload failed: ${response.status} ${response.statusText} at ${url}`,
+        );
+    }
     return response.json() as Promise<MikeDocumentVersion>;
 }
 
@@ -351,15 +427,19 @@ export async function uploadProjectDocument(
     const authHeaders = await getAuthHeader();
     const form = new FormData();
     form.append("file", file);
-    const response = await fetch(
-        `${API_BASE}/projects/${projectId}/documents`,
-        {
-            method: "POST",
-            headers: { ...authHeaders },
-            body: form,
-        },
-    );
-    if (!response.ok) throw new Error(await response.text());
+    const url = `${API_BASE}/projects/${projectId}/documents`;
+    const response = await safeFetch(url, {
+        method: "POST",
+        headers: { ...authHeaders },
+        body: form,
+    });
+    if (!response.ok) {
+        const detail = await response.text().catch(() => "");
+        throw new Error(
+            detail ||
+                `Upload failed: ${response.status} ${response.statusText} at ${url}`,
+        );
+    }
     return response.json() as Promise<MikeDocument>;
 }
 
@@ -369,12 +449,19 @@ export async function uploadStandaloneDocument(
     const authHeaders = await getAuthHeader();
     const form = new FormData();
     form.append("file", file);
-    const response = await fetch(`${API_BASE}/single-documents`, {
+    const url = `${API_BASE}/single-documents`;
+    const response = await safeFetch(url, {
         method: "POST",
         headers: { ...authHeaders },
         body: form,
     });
-    if (!response.ok) throw new Error(await response.text());
+    if (!response.ok) {
+        const detail = await response.text().catch(() => "");
+        throw new Error(
+            detail ||
+                `Upload failed: ${response.status} ${response.statusText} at ${url}`,
+        );
+    }
     return response.json() as Promise<MikeDocument>;
 }
 
@@ -392,6 +479,57 @@ export async function getDocumentUrl(
 ): Promise<{ url: string; filename: string; version_id: string | null }> {
     const qs = versionId ? `?version_id=${encodeURIComponent(versionId)}` : "";
     return apiRequest(`/single-documents/${documentId}/url${qs}`);
+}
+
+// ---------------------------------------------------------------------------
+// Contracts
+// ---------------------------------------------------------------------------
+
+export async function listContracts(): Promise<Contract[]> {
+    return apiRequest<Contract[]>("/contracts");
+}
+
+export async function getContract(contractId: string): Promise<Contract> {
+    return apiRequest<Contract>(`/contracts/${contractId}`);
+}
+
+export async function uploadContract(file: File): Promise<Contract> {
+    const authHeaders = await getAuthHeader();
+    const form = new FormData();
+    form.append("file", file);
+    const url = `${API_BASE}/contracts`;
+    const response = await safeFetch(url, {
+        method: "POST",
+        headers: { ...authHeaders },
+        body: form,
+    });
+    if (!response.ok) {
+        const detail = await response.text().catch(() => "");
+        throw new Error(
+            detail ||
+                `Upload failed: ${response.status} ${response.statusText} at ${url}`,
+        );
+    }
+    return response.json() as Promise<Contract>;
+}
+
+export async function updateContract(
+    contractId: string,
+    payload: ContractUpdatePayload,
+): Promise<Contract> {
+    return apiRequest<Contract>(`/contracts/${contractId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+    });
+}
+
+export async function deleteContract(contractId: string): Promise<void> {
+    await apiRequest(`/contracts/${contractId}`, { method: "DELETE" });
+}
+
+export async function reextractContract(contractId: string): Promise<void> {
+    await apiRequest(`/contracts/${contractId}/reextract`, { method: "POST" });
 }
 
 export async function downloadDocumentsZip(
