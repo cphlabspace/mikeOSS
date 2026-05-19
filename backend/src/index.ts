@@ -121,6 +121,24 @@ app.use("/download", downloadsRouter);
 
 app.get("/health", (_req, res) => res.json({ ok: true }));
 
+// Diagnostic: verify the DOCX/DOC → PDF conversion pipeline. Hits the
+// real `soffice` binary and performs a tiny end-to-end conversion.
+// Public on purpose — the output is just the health of the runtime
+// dependency, not anything sensitive. Add auth in front of it if your
+// host doesn't already restrict the dashboard URL.
+app.get("/health/conversion", async (_req, res) => {
+  const { checkConversionHealth } = await import("./lib/conversionHealth");
+  try {
+    const health = await checkConversionHealth();
+    res.status(health.ok ? 200 : 503).json(health);
+  } catch (err) {
+    res.status(500).json({
+      ok: false,
+      detail: err instanceof Error ? err.message : String(err),
+    });
+  }
+});
+
 app.listen(PORT, () => {
   console.log(`Mike backend running on port ${PORT}`);
 });
