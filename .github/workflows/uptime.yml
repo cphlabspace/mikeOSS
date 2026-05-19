@@ -1,0 +1,139 @@
+name: Uptime
+
+# Pings the public frontend home page and the backend /health endpoint
+# every 5 minutes. If either fails (non-2xx or timeout), opens a GitHub
+# issue. Subsequent failures are deduplicated by title for an hour.
+#
+# Configuration (repo Variables → Settings → Secrets and variables →
+# Actions → Variables tab — these are URLs, not secrets):
+#   - PUBLIC_FRONTEND_URL  e.g. https://app.example.com
+#   - PUBLIC_BACKEND_URL   e.g. https://api.example.com
+#
+# If a variable is not set, that probe is skipped (the workflow won't
+# fail just because nothing is configured yet).
+
+on:
+    schedule:
+        - cron: "*/5 * * * *"
+    workflow_dispatch:
+
+permissions:
+    issues: write
+    contents: read
+
+concurrency:
+    group: uptime
+    cancel-in-progress: true
+
+jobs:
+    probe:
+        name: Probe public endpoints
+        runs-on: ubuntu-latest
+        steps:
+            - name: Probe frontend
+              id: frontend
+              if: ${{ vars.PUBLIC_FRONTEND_URL != '' }}
+              continue-on-error: true
+              run: |
+                  set -u
+                  URL="${{ vars.PUBLIC_FRONTEND_URL }}"
+                  echo "Probing $URL"
+                  http_code=$(curl --silent --show-error --location \
+                                   --max-time 15 \
+                                   --retry 2 --retry-delay 3 \
+                                   -o /tmp/frontend.out -w "%{http_code}" "$URL") || http_code=000
+                  echo "code=$http_code" >> "$GITHUB_OUTPUT"
+                  echo "url=$URL" >> "$GITHUB_OUTPUT"
+                  if [ "$http_code" -ge 200 ] && [ "$http_code" -lt 400 ]; then
+                      echo "Frontend OK ($http_code)"
+                  else
+                      echo "Frontend FAILED ($http_code)"
+                      head -c 500 /tmp/frontend.out || true
+                      exit 1
+                  fi
+
+            - name: Probe backend /health
+              id: backend
+              if: ${{ vars.PUBLIC_BACKEND_URL != '' }}
+              continue-on-error: true
+              run: |
+                  set -u
+                  BASE="${{ vars.PUBLIC_BACKEND_URL }}"
+                  URL="${BASE%/}/health"
+                  echo "Probing $URL"
+                  http_code=$(curl --silent --show-error --location \
+                                   --max-time 15 \
+                                   --retry 2 --retry-delay 3 \
+                                   -o /tmp/backend.out -w "%{http_code}" "$URL") || http_code=000
+                  body=$(head -c 500 /tmp/backend.out || true)
+                  echo "code=$http_code" >> "$GITHUB_OUTPUT"
+                  echo "url=$URL" >> "$GITHUB_OUTPUT"
+                  if [ "$http_code" = "200" ] && echo "$body" | grep -q '"ok":true'; then
+                      echo "Backend OK"
+                  else
+                      echo "Backend FAILED ($http_code): $body"
+                      exit 1
+                  fi
+
+            - name: Skip notice when no URLs configured
+              if: ${{ vars.PUBLIC_FRONTEND_URL == '' && vars.PUBLIC_BACKEND_URL == '' }}
+              run: |
+                  echo "Neither PUBLIC_FRONTEND_URL nor PUBLIC_BACKEND_URL is set."
+                  echo "Add them under Settings → Secrets and variables → Actions → Variables to enable uptime monitoring."
+
+            - name: Open issue on failure
+              if: |
+                  (steps.frontend.outcome == 'failure' && vars.PUBLIC_FRONTEND_URL != '') ||
+                  (steps.backend.outcome == 'failure'  && vars.PUBLIC_BACKEND_URL  != '')
+              uses: actions/github-script@v7
+              with:
+                  script: |
+                      const failures = [];
+                      const fOut = `${{ steps.frontend.outputs.code || '' }}`;
+                      const bOut = `${{ steps.backend.outputs.code || '' }}`;
+                      const fUrl = `${{ steps.frontend.outputs.url || '' }}`;
+                      const bUrl = `${{ steps.backend.outputs.url || '' }}`;
+                      if (`${{ steps.frontend.outcome }}` === 'failure' && fUrl) {
+                          failures.push(`Frontend ${fUrl} returned HTTP ${fOut}`);
+                      }
+                      if (`${{ steps.backend.outcome }}` === 'failure' && bUrl) {
+                          failures.push(`Backend ${bUrl} returned HTTP ${bOut}`);
+                      }
+                      if (failures.length === 0) return;
+
+                      const title = `Uptime check failed: ${failures.map(f => f.split(' ')[0]).join(', ')}`;
+
+                      // Deduplicate: don't open a new issue if an open one with
+                      // the same title was created in the last hour.
+                      const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+                      const recent = await github.rest.issues.listForRepo({
+                          owner: context.repo.owner,
+                          repo: context.repo.repo,
+                          state: 'open',
+                          labels: 'uptime',
+                          since: oneHourAgo,
+                          per_page: 50,
+                      });
+                      if (recent.data.some(i => i.title === title)) {
+                          console.log('Duplicate uptime issue suppressed:', title);
+                          return;
+                      }
+
+                      const body = [
+                          '## Uptime check failed',
+                          '',
+                          ...failures.map(f => `- ${f}`),
+                          '',
+                          `Workflow run: ${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`,
+                          '',
+                          'This issue was opened automatically by `.github/workflows/uptime.yml`. ' +
+                          'Close it once the service is restored.',
+                      ].join('\n');
+
+                      await github.rest.issues.create({
+                          owner: context.repo.owner,
+                          repo: context.repo.repo,
+                          title,
+                          body,
+                          labels: ['uptime', 'incident'],
+                      });
