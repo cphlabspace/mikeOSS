@@ -894,6 +894,7 @@ async function handleDocumentUpload(
 
     // Convert DOCX/DOC → PDF for display. PDFs are their own rendition.
     let pdfStoragePath: string | null = null;
+    let conversionWarning: string | null = null;
     if (suffix === "docx" || suffix === "doc") {
       try {
         const pdfBuf = await docxToPdf(content);
@@ -908,6 +909,14 @@ async function handleDocumentUpload(
         );
         pdfStoragePath = pdfKey;
       } catch (err) {
+        const message = err instanceof Error ? err.message : String(err);
+        const looksLikeMissingBinary =
+          /ENOENT|not found|spawn .* ENOENT|cannot find|No such file/i.test(
+            message,
+          );
+        conversionWarning = looksLikeMissingBinary
+          ? `DOCX→PDF conversion unavailable (LibreOffice missing in container). The document was uploaded successfully, but in-app preview will not render. Hit /health/conversion on the backend for details. Underlying error: ${message}`
+          : `DOCX→PDF conversion failed: ${message}`;
         console.error(
           `[upload] DOCX→PDF conversion failed for ${filename}:`,
           err,
@@ -957,7 +966,14 @@ async function handleDocumentUpload(
       .single();
     // Surface storage paths to the caller for backward compatibility.
     const responseDoc = updated
-      ? { ...updated, storage_path: key, pdf_storage_path: pdfStoragePath }
+      ? {
+            ...updated,
+            storage_path: key,
+            pdf_storage_path: pdfStoragePath,
+            ...(conversionWarning
+              ? { conversion_warning: conversionWarning }
+              : {}),
+        }
       : updated;
     return void res.status(201).json(responseDoc);
   } catch (e) {

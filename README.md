@@ -115,6 +115,18 @@ Open `http://localhost:3000`.
 
 **DOC or DOCX conversion fails.** Install LibreOffice locally and restart the backend so document conversion commands are available on the process path.
 
+For deployed instances, hit the diagnostic endpoint to see exactly what's wrong:
+
+```bash
+curl -s https://your-backend.example.com/health/conversion | jq
+```
+
+The endpoint locates the `soffice` binary, asks it for its version, and runs a tiny real DOCX → PDF conversion. It returns HTTP 200 when everything works and HTTP 503 plus a `hint` field when something is broken. Common production failures:
+
+- **Railway / Render / Fly with default Node builder**: LibreOffice is not installed. The backend ships a `backend/nixpacks.toml` that adds the `libreoffice` package; make sure your host is actually using Nixpacks (Railway: Settings → Build → Builder = Nixpacks). For Docker-based deploys use `backend/Dockerfile`, which installs `libreoffice-core`, `libreoffice-writer`, and the required fonts.
+- **`soffice` found but conversion fails with a font error**: install `fonts-liberation` and `fonts-dejavu` (Debian) or your distro's equivalent. The shipped `nixpacks.toml` and `Dockerfile` already include these.
+- **`soffice` found but `--version` times out**: the process can't write to its profile directory. Make sure the user the backend runs as has `HOME` set and `/tmp` is writable.
+
 ## Useful Checks
 
 ```bash
