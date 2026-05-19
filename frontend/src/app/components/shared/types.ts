@@ -45,6 +45,53 @@ export interface MikeDocument {
   latest_version_number?: number | null;
 }
 
+export type ContractStatus =
+  | "draft"
+  | "active"
+  | "expired"
+  | "terminated"
+  | "archived";
+
+export type ContractExtractionStatus =
+  | "pending"
+  | "processing"
+  | "ready"
+  | "error";
+
+export interface Contract {
+  id: string;
+  user_id: string;
+  document_id: string;
+  title: string;
+  counterparty: string | null;
+  contract_type: string | null;
+  effective_date: string | null; // YYYY-MM-DD
+  expiry_date: string | null; // YYYY-MM-DD
+  value_amount: number | null;
+  value_currency: string | null;
+  status: ContractStatus;
+  summary: string | null;
+  tags: string[];
+  extraction_status: ContractExtractionStatus;
+  extraction_error: string | null;
+  extraction_model: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ContractUpdatePayload {
+  title?: string;
+  counterparty?: string | null;
+  contract_type?: string | null;
+  effective_date?: string | null;
+  expiry_date?: string | null;
+  value_amount?: number | null;
+  value_currency?: string | null;
+  status?: ContractStatus;
+  summary?: string | null;
+  tags?: string[];
+}
+
 export interface StructureNode {
   id: string;
   title: string;

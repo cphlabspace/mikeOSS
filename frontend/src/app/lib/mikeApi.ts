@@ -6,6 +6,8 @@
 import { supabase } from "@/lib/supabase";
 import type {
     AssistantEvent,
+    Contract,
+    ContractUpdatePayload,
     MikeChat,
     MikeChatDetailOut,
     MikeCitationAnnotation,
@@ -392,6 +394,50 @@ export async function getDocumentUrl(
 ): Promise<{ url: string; filename: string; version_id: string | null }> {
     const qs = versionId ? `?version_id=${encodeURIComponent(versionId)}` : "";
     return apiRequest(`/single-documents/${documentId}/url${qs}`);
+}
+
+// ---------------------------------------------------------------------------
+// Contracts
+// ---------------------------------------------------------------------------
+
+export async function listContracts(): Promise<Contract[]> {
+    return apiRequest<Contract[]>("/contracts");
+}
+
+export async function getContract(contractId: string): Promise<Contract> {
+    return apiRequest<Contract>(`/contracts/${contractId}`);
+}
+
+export async function uploadContract(file: File): Promise<Contract> {
+    const authHeaders = await getAuthHeader();
+    const form = new FormData();
+    form.append("file", file);
+    const response = await fetch(`${API_BASE}/contracts`, {
+        method: "POST",
+        headers: { ...authHeaders },
+        body: form,
+    });
+    if (!response.ok) throw new Error(await response.text());
+    return response.json() as Promise<Contract>;
+}
+
+export async function updateContract(
+    contractId: string,
+    payload: ContractUpdatePayload,
+): Promise<Contract> {
+    return apiRequest<Contract>(`/contracts/${contractId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+    });
+}
+
+export async function deleteContract(contractId: string): Promise<void> {
+    await apiRequest(`/contracts/${contractId}`, { method: "DELETE" });
+}
+
+export async function reextractContract(contractId: string): Promise<void> {
+    await apiRequest(`/contracts/${contractId}/reextract`, { method: "POST" });
 }
 
 export async function downloadDocumentsZip(
