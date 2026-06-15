@@ -1,0 +1,15 @@
+# ---------------------------------------------------------------------------
+# Lead time overrides, in DAYS.
+#
+# These win over whatever the ERP says. Keys are matched (case-insensitively)
+# against both the Brand and the Vendor column of each item; Brand wins over
+# Vendor if both match.
+#
+# Add a line per brand/vendor/lane you know better than the ERP, e.g.:
+#
+#   Ubiquiti: 14
+#   China sea: 60
+#   China air: 10
+# ---------------------------------------------------------------------------
+Ubiquiti: 14
+China sea: 60

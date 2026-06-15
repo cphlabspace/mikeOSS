@@ -1,0 +1,71 @@
+# ---------------------------------------------------------------------------
+# Planning engine configuration.
+# Every tunable parameter lives here. Buyers normally never need to touch
+# this file; the CLI flags --target-days, --order-freq and
+# --lead-time-override take precedence over anything written here.
+# ---------------------------------------------------------------------------
+
+# Core planning parameters (days)
+target_stock_days: 40        # how many days of demand we want on the shelf
+order_frequency_days: 14     # how often we place purchase orders
+default_lead_time: 14        # used when the ERP lead time is missing/unusable
+max_erp_lead_time: 120       # ERP lead times above this are treated as garbage
+
+# Outlier handling: weekly sales above (multiple x median of non-zero weeks)
+# are capped before any statistics are computed.
+outlier_cap_multiple: 3.0
+
+# Croston's method smoothing constant for intermittent demand.
+croston_alpha: 0.15
+
+# ABC revenue split (cumulative Pareto shares).
+abc_a_share: 0.80
+abc_b_share: 0.15            # B covers the next 15% (so A+B = 95%)
+
+# Service levels and safety factors (z-scores) per ABC/XYZ segment.
+service_levels:
+  AX: {service_level: 0.990, z_score: 2.33}
+  AY: {service_level: 0.980, z_score: 2.05}
+  AZ: {service_level: 0.970, z_score: 1.88}
+  BX: {service_level: 0.975, z_score: 1.96}
+  BY: {service_level: 0.960, z_score: 1.75}
+  BZ: {service_level: 0.950, z_score: 1.65}
+  CX: {service_level: 0.950, z_score: 1.65}
+  CY: {service_level: 0.930, z_score: 1.48}
+  CZ: {service_level: 0.900, z_score: 1.28}
+
+# ROP mismatch factor: model vs ERP reorder point differing by more than
+# this factor (in either direction) is reported as an exception.
+rop_mismatch_factor: 5.0
+
+# Days of stock above which an item counts as EXCESS in the stinker report.
+stinker_excess_days: 180
+
+# ---------------------------------------------------------------------------
+# Column mapping: canonical field -> header text in the NAV/BC export.
+# When the ERP report version changes its headers, fix the names here —
+# no code change needed. The 16 weekly sales columns are detected
+# automatically by the pattern "Sale <week> <year>" and are NOT listed here.
+# ---------------------------------------------------------------------------
+columns:
+  item_no: "Item No."
+  description: "Description"
+  vendor: "Vendor"
+  brand: "Brand"
+  item_group: "Item Group"
+  blocked: "Blocked"
+  show_on_web: "Show on Web"
+  physical_inventory: "Phys. inventory in total"
+  physical_inventory_30d: "Phys. inv. <=30 days"
+  available_inventory: "Available inventory"
+  neg_adjustment: "Neg. adj. (qty.)"
+  qty_on_sales_order: "Qty. on Salesorder"
+  qty_on_purchase_order: "Qty. on Purch.Order"
+  cost_price: "Cost price"
+  stock_value: "Stock Value"
+  current_rop: "Reorder point"
+  current_roq: "Reorder qty."
+  lead_time: "Lead time"
+  campaign: "Campaign"
+  bom: "BOM"
+  requisition_method: "Requisition method"

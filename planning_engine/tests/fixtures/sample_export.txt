@@ -1,0 +1,52 @@
+Item No.;Description;Vendor;Brand;Item Group;Item Category Code;Unit of Measure;Country of Origin;Created Date;Blocked;Show on Web;Phys. inventory in total;Phys. inv. <=30 days;Available inventory;Neg. adj. (qty.);Qty. on Salesorder;Qty. on Purch.Order;Discontinued;Old ABC;Sale 45 2025;Sale 46 2025;Sale 47 2025;Sale 48 2025;Sale 49 2025;Sale 50 2025;Sale 51 2025;Sale 52 2025;Sale 1 2026;Sale 2 2026;Sale 3 2026;Sale 4 2026;Sale 5 2026;Sale 6 2026;Sale 7 2026;Sale 8 2026;Cost price;Stock Value;Reorder point;Reorder qty.;Lead time;Campaign;BOM;Requisition method
+EET-1001;HDMI cable 2m premium;Generic Parts Co;LinkMaster;CABLES;PARTS;PCS;CN;01-01-24;No;Yes;900;400;900;0;100;200;No;;98;102;100;95;105;99;101;103;97;100;104;96;102;98;100;101;55,00;49.500,00;300;200;14D;No;No;Purchase
+EET-1002;USB-C dock 90W;Generic Parts Co;DockIt;CABLES;PARTS;PCS;CN;01-01-24;No;Yes;50;0;50;0;0;0;No;;70;68;72;71;69;70;73;67;70;71;69;72;70;68;71;70;80,00;4.000,00;150;100;14D;No;No;Purchase
+EET-1003;Laptop PSU 65W;Generic Parts Co;PowerOn;CABLES;PARTS;PCS;CN;01-01-24;No;Yes;200;0;200;0;0;100;No;;70;71;69;70;72;68;70;71;69;70;71;69;70;72;68;70;30,00;6.000,00;140;140;14D;No;No;Purchase
+EET-1004;Server fan 80mm;Generic Parts Co;CoolAir;CABLES;PARTS;PCS;CN;01-01-24;No;Yes;600;0;600;0;0;0;No;;5;60;8;55;4;70;6;50;9;65;5;58;7;62;6;54;25,00;15.000,00;180;120;14D;No;No;Purchase
+EET-1005;RAID controller cable;Generic Parts Co;StoreFast;CABLES;PARTS;PCS;CN;01-01-24;No;Yes;60;0;60;0;0;0;No;;0;0;12;0;0;14;0;0;11;0;0;13;0;12;0;0;40,00;2.400,00;20;15;14D;No;No;Purchase
+EET-1006;SCSI terminator;Generic Parts Co;StoreFast;CABLES;PARTS;PCS;CN;01-01-24;No;Yes;25;0;25;0;0;0;No;;0;0;0;9;0;0;0;8;0;0;0;0;10;0;0;7;15,00;375,00;10;10;14D;No;No;Purchase
+EET-1007;Rack PDU 32A;Generic Parts Co;PowerOn;CABLES;PARTS;PCS;CN;01-01-24;No;Yes;120;0;120;0;0;0;No;;0;0;480;0;0;0;6;0;0;0;5;0;0;0;0;8;320,00;38.400,00;40;40;14D;No;No;Purchase
+EET-1008;Bezel clip legacy server;Generic Parts Co;NoName;CABLES;PARTS;PCS;CN;01-01-24;No;Yes;30;0;30;0;0;0;No;;0;0;0;0;3;0;0;0;0;0;0;4;0;0;0;0;2,50;75,00;0;0;14D;No;No;Purchase
+EET-1009;WiFi 7 access point NEW;Generic Parts Co;NetWave;CABLES;PARTS;PCS;CN;01-01-24;No;Yes;40;0;40;0;40;100;No;;0;0;0;0;0;0;0;0;0;15;22;28;35;42;50;55;120,00;4.800,00;0;0;14D;No;No;Purchase
+EET-1010;DDR3 module 8GB EOL;Generic Parts Co;MemPro;CABLES;PARTS;PCS;CN;01-01-24;No;Yes;150;0;150;0;0;0;No;;40;38;42;35;30;25;18;10;0;0;0;0;0;0;0;0;22,00;3.300,00;80;60;14D;No;No;Purchase
+EET-1011;USB-C cable 1m;Generic Parts Co;LinkMaster;CABLES;PARTS;PCS;CN;01-01-24;No;Yes;500;0;500;0;0;0;No;;30;32;31;35;38;40;44;47;50;54;57;60;64;68;72;75;12,00;6.000,00;150;100;14D;No;No;Purchase
+EET-1012;VGA adapter;Generic Parts Co;LinkMaster;CABLES;PARTS;PCS;CN;01-01-24;No;Yes;400;0;400;0;0;0;No;;60;58;55;52;50;47;45;42;38;35;32;30;28;25;22;20;8,00;3.200,00;120;80;14D;No;No;Purchase
+EET-1013;Token ring card ISA;Generic Parts Co;NoName;CABLES;PARTS;PCS;CN;01-01-24;No;Yes;80;0;80;0;0;0;No;;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;45,00;3.600,00;0;0;14D;No;No;Purchase
+EET-1014;Parallel printer cable;Generic Parts Co;NoName;CABLES;PARTS;PCS;CN;01-01-24;No;Yes;900;0;900;0;0;0;No;;2;1;2;1;2;2;1;2;1;2;2;1;2;1;2;2;4,00;3.600,00;10;10;14D;No;No;Purchase
+EET-1015;Zip drive 100MB;Generic Parts Co;NoName;CABLES;PARTS;PCS;CN;01-01-24;No;Yes;0;0;0;0;0;0;No;;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;30,00;0,00;25;10;14D;No;No;Purchase
+EET-1016;NVMe SSD 1TB;Generic Parts Co;StoreFast;CABLES;PARTS;PCS;CN;01-01-24;No;Yes;0;0;0;0;0;0;No;;25;28;22;26;24;27;25;23;26;24;25;27;23;26;25;24;95,00;0,00;60;50;14D;No;No;Purchase
+EET-1017;Patch panel 24p;Generic Parts Co;NetWave;CABLES;PARTS;PCS;CN;01-01-24;No;Yes;-5;0;-5;0;0;0;No;;12;11;13;12;10;12;13;11;12;12;11;13;12;11;12;12;35,00;0,00;30;25;14D;No;No;Purchase
+EET-1018;Cable tie bag 100pcs;Generic Parts Co;NoName;CABLES;PARTS;PCS;CN;01-01-24;No;Yes;600;0;600;0;0;0;No;;80;82;78;85;80;79;83;81;80;82;78;84;80;81;79;82;0,00;0,00;160;160;14D;No;No;Purchase
+EET-1019;Recalled PSU model X;Generic Parts Co;NoName;CABLES;PARTS;PCS;CN;01-01-24;Yes;Yes;100;0;100;0;0;0;No;;20;22;18;21;19;20;22;18;20;21;19;20;22;18;20;21;28,00;2.800,00;40;40;14D;No;No;Purchase
+EET-1020;Internal assembly bracket;Generic Parts Co;NoName;CABLES;PARTS;PCS;CN;01-01-24;No;No;120;0;120;0;0;0;No;;15;14;16;15;13;15;16;14;15;15;14;16;15;14;15;15;6,00;720,00;30;30;14D;No;No;Purchase
+EET-1021;Console cable Cisco;Generic Parts Co;NetWave;CABLES;PARTS;PCS;CN;01-01-24;No;Yes;300;0;300;0;0;0;No;;10;9;11;10;8;10;11;9;10;10;9;11;10;9;10;10;9,00;2.700,00;500;400;14D;No;No;Purchase
+EET-1022;Keystone jack Cat6;Generic Parts Co;NetWave;CABLES;PARTS;PCS;CN;01-01-24;No;Yes;250;0;250;0;0;0;No;;20;22;19;21;200;20;22;21;19;20;22;18;21;20;19;21;3,50;875,00;60;50;14D;No;No;Purchase
+EET-1023;Mainboard tray OEM;Generic Parts Co;NoName;CABLES;PARTS;PCS;CN;01-01-24;No;Yes;100;0;100;0;0;0;No;;8;9;7;8;9;8;7;9;8;8;9;7;8;9;8;8;18,00;1.800,00;20;20;900D;No;No;Purchase
+EET-1024;Slot bracket low profile;Generic Parts Co;NoName;CABLES;PARTS;PCS;CN;01-01-24;No;Yes;150;0;150;0;0;0;No;;14;15;13;14;15;14;13;15;14;14;15;13;14;15;14;14;2,00;300,00;30;30;U;No;No;Purchase
+EET-1025;Industrial PSU 48V;Generic Parts Co;NoName;CABLES;PARTS;PCS;CN;01-01-24;No;Yes;120;0;120;0;0;0;No;;6;7;5;6;7;6;5;7;6;6;7;5;6;7;6;6;140,00;16.800,00;15;15;2M;No;No;Purchase
+EET-1026;UniFi switch 24p;Ubiquiti BV;Ubiquiti;CABLES;PARTS;PCS;CN;01-01-24;No;Yes;160;0;160;0;0;0;No;;18;19;17;18;20;18;17;19;18;18;19;17;18;20;17;18;210,00;33.600,00;60;40;45D;No;No;Purchase
+EET-1027;OEM heatsink LGA1700;China sea;NoName;CABLES;PARTS;PCS;CN;01-01-24;No;Yes;300;0;300;0;0;0;No;;24;25;23;24;26;24;23;25;24;24;25;23;24;26;23;24;11,00;3.300,00;80;60;30D;No;No;Purchase
+EET-1028;Bulk zip ties pallet;Generic Parts Co;NoName;CABLES;PARTS;PCS;CN;01-01-24;No;Yes;2.424;1.100;2.424;0;1.500;5.000;No;;1.250;1.180;1.320;1.275;1.190;1.305;1.260;1.220;1.290;1.240;1.310;1.185;1.265;1.230;1.295;1.250;0,85;2.060,40;3.500;2.500;14D;No;No;Purchase
+EET-1030;Fiber pigtail LC/UPC;Generic Parts Co;NetWave;CABLES;PARTS;PCS;CN;01-01-24;No;Yes;12;0;12;0;0;0;No;;0;0;0;6;0;0;0;0;0;0;5;0;0;0;0;0;5,50;66,00;0;0;14D;No;No;Purchase
+EET-1029;Kabelrulle 50m blå æøå;Københavns Kabler ApS;DanCable;CABLES;PARTS;PCS;CN;01-01-24;No;Yes;90;0;90;0;0;0;No;;11;12;10;11;13;11;10;12;11;11;12;10;11;13;10;11;65,00;5.850,00;25;20;14D;No;No;Purchase
+EET-2001;Spare part tier 45;Generic Parts Co;NoName;CABLES;PARTS;PCS;CN;01-01-24;No;Yes;360;0;360;0;0;0;No;;43;45;47;44;46;43;45;47;44;46;43;45;47;44;46;43;60,00;21.600,00;135;90;14D;No;No;Purchase
+EET-2002;Spare part tier 40;Generic Parts Co;NoName;CABLES;PARTS;PCS;CN;01-01-24;No;Yes;320;0;320;0;0;0;No;;38;40;42;39;41;38;40;42;39;41;38;40;42;39;41;38;45,00;14.400,00;120;80;14D;No;No;Purchase
+EET-2003;Spare part tier 35;Generic Parts Co;NoName;CABLES;PARTS;PCS;CN;01-01-24;No;Yes;280;0;280;0;0;0;No;;33;35;37;34;36;33;35;37;34;36;33;35;37;34;36;33;38,00;10.640,00;105;70;14D;No;No;Purchase
+EET-2004;Spare part tier 30;Generic Parts Co;NoName;CABLES;PARTS;PCS;CN;01-01-24;No;Yes;240;0;240;0;0;0;No;;28;30;32;29;31;28;30;32;29;31;28;30;32;29;31;28;30,00;7.200,00;90;60;14D;No;No;Purchase
+EET-2005;Spare part tier 28;Generic Parts Co;NoName;CABLES;PARTS;PCS;CN;01-01-24;No;Yes;224;0;224;0;0;0;No;;26;28;30;27;29;26;28;30;27;29;26;28;30;27;29;26;24,00;5.376,00;84;56;14D;No;No;Purchase
+EET-2006;Spare part tier 25;Generic Parts Co;NoName;CABLES;PARTS;PCS;CN;01-01-24;No;Yes;200;0;200;0;0;0;No;;23;25;27;24;26;23;25;27;24;26;23;25;27;24;26;23;18,00;3.600,00;75;50;14D;No;No;Purchase
+EET-2007;Spare part tier 22;Generic Parts Co;NoName;CABLES;PARTS;PCS;CN;01-01-24;No;Yes;176;0;176;0;0;0;No;;20;22;24;21;23;20;22;24;21;23;20;22;24;21;23;20;15,00;2.640,00;66;44;14D;No;No;Purchase
+EET-2008;Spare part tier 20;Generic Parts Co;NoName;CABLES;PARTS;PCS;CN;01-01-24;No;Yes;160;0;160;0;0;0;No;;18;20;22;19;21;18;20;22;19;21;18;20;22;19;21;18;12,00;1.920,00;60;40;14D;No;No;Purchase
+EET-2009;Spare part tier 18;Generic Parts Co;NoName;CABLES;PARTS;PCS;CN;01-01-24;No;Yes;144;0;144;0;0;0;No;;16;18;20;17;19;16;18;20;17;19;16;18;20;17;19;16;9,00;1.296,00;54;36;14D;No;No;Purchase
+EET-2010;Spare part tier 15;Generic Parts Co;NoName;CABLES;PARTS;PCS;CN;01-01-24;No;Yes;120;0;120;0;0;0;No;;13;15;17;14;16;13;15;17;14;16;13;15;17;14;16;13;7,50;900,00;45;30;14D;No;No;Purchase
+EET-2011;Spare part tier 12;Generic Parts Co;NoName;CABLES;PARTS;PCS;CN;01-01-24;No;Yes;96;0;96;0;0;0;No;;10;12;14;11;13;10;12;14;11;13;10;12;14;11;13;10;6,00;576,00;36;24;14D;No;No;Purchase
+EET-2012;Spare part tier 10;Generic Parts Co;NoName;CABLES;PARTS;PCS;CN;01-01-24;No;Yes;80;0;80;0;0;0;No;;8;10;12;9;11;8;10;12;9;11;8;10;12;9;11;8;5,00;400,00;30;20;14D;No;No;Purchase
+EET-2013;Spare part tier 9;Generic Parts Co;NoName;CABLES;PARTS;PCS;CN;01-01-24;No;Yes;72;0;72;0;0;0;No;;7;9;11;8;10;7;9;11;8;10;7;9;11;8;10;7;4,00;288,00;27;18;14D;No;No;Purchase
+EET-2014;Spare part tier 8;Generic Parts Co;NoName;CABLES;PARTS;PCS;CN;01-01-24;No;Yes;64;0;64;0;0;0;No;;6;8;10;7;9;6;8;10;7;9;6;8;10;7;9;6;3,50;224,00;24;16;14D;No;No;Purchase
+EET-2015;Spare part tier 7;Generic Parts Co;NoName;CABLES;PARTS;PCS;CN;01-01-24;No;Yes;56;0;56;0;0;0;No;;5;7;9;6;8;5;7;9;6;8;5;7;9;6;8;5;3,00;168,00;21;14;14D;No;No;Purchase
+EET-2016;Spare part tier 6;Generic Parts Co;NoName;CABLES;PARTS;PCS;CN;01-01-24;No;Yes;48;0;48;0;0;0;No;;4;6;8;5;7;4;6;8;5;7;4;6;8;5;7;4;2,50;120,00;18;12;14D;No;No;Purchase
+EET-2017;Spare part tier 5;Generic Parts Co;NoName;CABLES;PARTS;PCS;CN;01-01-24;No;Yes;40;0;40;0;0;0;No;;3;5;7;4;6;3;5;7;4;6;3;5;7;4;6;3;2,00;80,00;15;10;14D;No;No;Purchase
+EET-2018;Spare part tier 4;Generic Parts Co;NoName;CABLES;PARTS;PCS;CN;01-01-24;No;Yes;32;0;32;0;0;0;No;;2;4;6;3;5;2;4;6;3;5;2;4;6;3;5;2;1,80;57,60;12;8;14D;No;No;Purchase
+EET-2019;Spare part tier 3;Generic Parts Co;NoName;CABLES;PARTS;PCS;CN;01-01-24;No;Yes;24;0;24;0;0;0;No;;1;3;5;2;4;1;3;5;2;4;1;3;5;2;4;1;1,50;36,00;9;6;14D;No;No;Purchase
+EET-2020;Spare part tier 2;Generic Parts Co;NoName;CABLES;PARTS;PCS;CN;01-01-24;No;Yes;16;0;16;0;0;0;No;;0;2;4;1;3;0;2;4;1;3;0;2;4;1;3;0;1,20;19,20;6;4;14D;No;No;Purchase
+EET-1001;HDMI cable 2m premium DUPLICATE;Generic Parts Co;NoName;CABLES;PARTS;PCS;CN;01-01-24;No;Yes;10;0;10;0;0;0;No;;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;55,00;550,00;0;0;14D;No;No;Purchase

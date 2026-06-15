@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "planning-engine"
+version = "1.0.0"
+description = "Inventory planning engine for NAV/BC sales exports: demand classification, ROP/ROQ calculation, and decision-ready Excel reports."
+requires-python = ">=3.11"
+dependencies = [
+    "pandas>=2.0",
+    "numpy>=1.24",
+    "openpyxl>=3.1",
+    "click>=8.1",
+    "pydantic>=2.0",
+    "PyYAML>=6.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.4",
+    "pytest-cov>=4.1",
+]
+
+[project.scripts]
+plan = "planning_engine.cli:cli"
+
+[tool.setuptools]
+packages = ["planning_engine"]
+
+[tool.setuptools.package-data]
+planning_engine = ["../config/*.yaml"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
