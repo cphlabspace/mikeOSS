@@ -333,7 +333,7 @@
     add(main, 
       pageHead('Overview', 'What to order, what to look at, and how healthy the stock is — from the selected 16-week sales export.'),
       el('div', { class: 'stack' },
-        el('div', { class: 'grid grid-kpi' },
+        el('div', { class: 'grid grid-kpi6' },
           kpi('Recommended purchase value', fmtMoney(c.po_value), `${plural(c.po_items, 'item', 'items')} to order`, href('orders')),
           kpi('Critical items to order', fmtInt(c.critical), 'Run out before a delivery can arrive', href('orders', { urgency: 'CRITICAL' }), criticalIcon),
           kpi('Inventory value', fmtMoney(s.inventory_value), `${plural(c.total, 'item', 'items')} in the export`, href('items')),

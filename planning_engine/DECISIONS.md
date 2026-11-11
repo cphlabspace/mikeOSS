@@ -79,13 +79,68 @@ service-level table, the ROP/ROQ formulas, the urgency thresholds).
 - **Croston initial values**: `z_hat` = first non-zero demand size, `p_hat`
   = number of weeks until that first demand. Smoothing (α = 0.15) then runs
   over the subsequent demands and intervals.
-- **Croston safety stock uses the standard-deviation of the weekly series**
-  (the same `daily_std` as the standard method), since Croston yields a
-  demand-rate estimate but not a dispersion estimate. Confidence is marked
-  *low* when fewer than 6 active weeks.
+- **Classic-profile Croston safety stock uses the standard deviation of the
+  weekly series** (the same `daily_std` as the standard method), since
+  Croston yields a demand-rate estimate but not a dispersion estimate.
+  Confidence is marked *low* when fewer than 6 active weeks.
 - **ROQ is `ceil(daily_rate × order_frequency_days)` and never depends on
   the stock position** — enforced and tested. Immediate need is the separate
   PO quantity.
+
+## Statistical model profile (added on request: "apply good statistical models")
+
+The original spec fixed three methods and said not to add forecasting beyond
+them. The later request for better statistics is honoured by **keeping the
+spec's formula shapes** — `ROP = lead-time demand + safety stock`,
+`ROQ = daily rate × order frequency`, ROQ independent of stock — and
+upgrading only the *estimators* behind them. The original formulas remain
+selectable as `model_profile: classic`, so the two can be compared on the
+same file (in the web app: *Plan again…*).
+
+- **`statistical` is the default profile.** It is what was asked for, and
+  for stationary demand it reproduces the classic numbers exactly (tested),
+  so switching cannot move a steady item's reorder point.
+- **Demand model for smooth/erratic items** is chosen per item from one
+  exponential-smoothing family: constant level (α = 0, i.e. the 16-week
+  average), simple exponential smoothing, damped-trend Holt (φ = 0.85).
+  Selection is on one-week-ahead squared error divided by (n − fitted
+  parameters), so a richer model must earn its parameters. With only 16
+  observations this penalty matters; an unpenalised fit would overfit.
+- **The trend model is only a candidate when a Mann-Kendall test finds a
+  significant trend (5 %).** Non-parametric on purpose: a single large week
+  cannot fake a trend the way it can with a regression slope. Damping keeps
+  the extrapolation from running away over long lead times; forecasts are
+  floored at zero.
+- **Safety stock uses forecast-error variance accumulated over the lead
+  time** from the model's ψ-weights (for SES this is the textbook
+  `σ²·H·[1 + α(H−1) + α²(H−1)(2H−1)/6]`), not `σ·√L`, which is only right
+  for the constant-level model. Fractional lead-time weeks are interpolated.
+- **Intermittent items**: Croston's rate is multiplied by the
+  Syntetos-Boylan factor `1 − α/2` (plain Croston is biased upward), and the
+  reorder point is the service-level **quantile of a negative binomial**
+  fitted by moments to lead-time demand (Poisson when not over-dispersed,
+  normal above a mean of 400 where the discrete recursion adds nothing).
+  The normal approximation under-protects skewed, low-volume demand at high
+  service levels. This uses the table's service level directly rather than
+  its z-score.
+- **Demand classification was deliberately left as specified** (CV and
+  active-week thresholds) rather than switched to the Syntetos-Boylan-Croston
+  ADI/CV² scheme. SBC would move many A/B items into "lumpy", which the
+  spec's gate sends to manual review — a large behavioural change that was
+  not asked for.
+- **Protection interval stays the lead time**, not lead time + review
+  period. With ROQ = one order cycle of demand and NAV checking the reorder
+  point continuously, the policy is (s, Q), for which the lead time is the
+  correct interval.
+- **Lead-time uncertainty (`lead_time_cv`) is implemented but defaults to
+  0.** The term `(daily rate × cv × L)²` is standard, and on long sea lanes
+  it can dominate safety stock (a 20 % CV on a 60-day lane roughly
+  quadruples it). Switching that on by default from a guessed value would
+  change inventory investment materially without evidence, so it is an
+  explicit setting to be filled from measured supplier performance.
+- **Not done:** no seasonality (16 weeks cannot identify it), no ROQ
+  optimisation such as EOQ (no ordering/holding cost data, and the spec
+  rules it out), no fill-rate service definition.
 
 ## Urgency
 
@@ -110,11 +165,60 @@ service-level table, the ROP/ROQ formulas, the urgency thresholds).
 - **ERP Upload is deliberately unstyled** (header text only) for clean NAV/BC
   bulk import, and contains only `stock`-gated items with a model ROP.
 
+- **Sentences written for buyers use European number formatting**
+  (`3.877 days`, not `3,877 days`) through one `euro()` helper, so text
+  never disagrees with the European-formatted data beside it.
+- **Text from the ERP can never become a formula** in an export: Excel
+  cells are forced to text type, CSV cells starting with `= + - @` are
+  prefixed with an apostrophe.
+
+## Web application (added on request)
+
+The original spec excluded a web UI and databases; a later request asked for
+web-based software, which supersedes that line. Choices made:
+
+- **FastAPI + a dependency-free single-page UI** served by the same
+  process, started with `plan serve`. No Node build step and no CDN: it
+  installs with `pip` and works on an isolated network.
+- **A run = the uploaded file + the configuration frozen at upload.**
+  Results are recomputed deterministically and cached in memory, never
+  stored. Consequence: changing settings later cannot silently change an
+  old run's numbers, and there is no stored result to drift from the code.
+- **SQLite + files in one data folder** (runs index, settings, overrides,
+  activity log). No database server to operate; backing up is copying a
+  folder. Single-process by design.
+- **Planner overrides are keyed by item, not by run,** and persist across
+  runs until removed. A planner's decision ("customer project, hold 400")
+  should not be lost with next week's upload. They are always shown next to
+  the untouched model value, with who/when/why, so a stale override is
+  visible rather than hidden.
+- **An override on a review / not-stocked item puts it into the ERP
+  upload.** The review gate asks for a human decision; an override is that
+  decision.
+- **"Planned" ROP/ROQ** (override, else the model value for stock-qualified
+  items) drives order quantities, the comparison view and the ERP upload.
+  Urgency is unchanged by an override because it describes stock versus
+  demand, not policy.
+- **Filters live in the URL** so a filtered list can be bookmarked or sent
+  to a colleague.
+- **Security defaults:** binds to localhost; refuses a network address
+  without sign-in unless `--allow-anonymous` is given; optional HTTP Basic
+  users from `PLAN_WEB_USERS`; writes require a custom header (CSRF);
+  strict Content-Security-Policy; the UI builds DOM nodes and never injects
+  HTML strings; 50 MB upload limit.
+- **Known limits, stated plainly:** passwords are supplied in an
+  environment variable and compared in plain form (no hashing, no roles, no
+  SSO); the server speaks HTTP, so TLS must come from a reverse proxy; one
+  process, not benchmarked under concurrent load. These are the next steps
+  for a wider rollout, not hidden gaps.
+- **Web packages are core dependencies** (`fastapi`, `uvicorn`,
+  `python-multipart`), so the three-step install gives the whole product.
+
 ## Documentation
 
-- The README uses **fenced terminal transcripts instead of screenshots** —
-  the engine is a CLI with no GUI to capture, and copy-pasteable text is more
-  useful to a buyer than images.
+- The README shows **screenshots of the web application** (taken from the
+  synthetic fixture, no real data) and fenced terminal transcripts for the
+  command line.
 
 ## Fixture
 
