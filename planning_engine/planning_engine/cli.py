@@ -14,7 +14,7 @@ from pathlib import Path
 import click
 
 from . import run_pipeline
-from .ingest import IngestError, parse_export
+from .ingest import IngestError, euro, parse_export
 from .models import EngineConfig, Gate, SkuRecord, Urgency, load_config
 from .report import write_run_log, write_workbook
 from .stinkers import find_stinkers, write_stinker_workbook
@@ -191,7 +191,7 @@ def _recommendation(r: SkuRecord) -> str:
         return ("No sales in 16 weeks but stock on the shelf — set ROP to 0 "
                 "and add to the clearance list.")
     if r.urgency == Urgency.EXCESS:
-        return (f"Roughly {r.days_of_stock:,.0f} days of stock — pause "
+        return (f"Roughly {euro(r.days_of_stock)} days of stock — pause "
                 f"reordering until it normalises.")
     if r.po_qty > 0 and r.urgency == Urgency.CRITICAL:
         return (f"Order {r.po_qty} pcs NOW — current stock runs out before "
@@ -223,7 +223,7 @@ def item_cmd(file, item_no):
     r = record
 
     dos = ("unlimited (no demand)" if math.isinf(r.days_of_stock)
-           else f"{r.days_of_stock:,.0f} days")
+           else f"{euro(r.days_of_stock)} days")
     cv = f"{r.cv:.2f}" if r.cv is not None else "n/a"
     click.echo()
     click.secho(f"{r.item_no} — {r.description}", bold=True)
@@ -296,6 +296,70 @@ def validate_cmd(file):
             "before planning with this file.", fg="yellow")
     else:
         click.secho("File looks good.", fg="green")
+
+
+# ---------------------------------------------------------------------------
+# plan serve
+# ---------------------------------------------------------------------------
+
+LOOPBACK = {"127.0.0.1", "localhost", "::1"}
+
+
+def parse_users(raw: str) -> dict[str, str]:
+    """'anna:secret,bo:other' -> {'anna': 'secret', 'bo': 'other'}."""
+    users: dict[str, str] = {}
+    for pair in filter(None, (p.strip() for p in raw.split(","))):
+        name, sep, password = pair.partition(":")
+        if not sep or not name.strip() or not password:
+            raise IngestError(
+                "PLAN_WEB_USERS is not valid — write it as "
+                "name:password,name2:password2 (no spaces).")
+        users[name.strip()] = password
+    return users
+
+
+@cli.command("serve")
+@click.option("--host", default="127.0.0.1", show_default=True,
+              help="Address to listen on. Use 0.0.0.0 to share on the "
+                   "network (requires sign-in, see PLAN_WEB_USERS).")
+@click.option("--port", default=8000, show_default=True, type=int)
+@click.option("--data-dir", type=click.Path(path_type=Path),
+              default=Path("planning_data"), show_default=True,
+              help="Where uploads, overrides and the activity log are kept.")
+@click.option("--allow-anonymous", is_flag=True,
+              help="Share on the network WITHOUT sign-in. Only for a "
+                   "trusted, isolated network.")
+@friendly_errors
+def serve_cmd(host, port, data_dir, allow_anonymous):
+    """Start the web application (the planner in your browser)."""
+    import os
+
+    try:
+        import uvicorn
+
+        from .web import create_app
+    except ImportError:
+        raise IngestError(
+            "The web application's packages are missing. Run "
+            "'pip install -e .' in the planning_engine folder again."
+        ) from None
+
+    users = parse_users(os.environ.get("PLAN_WEB_USERS", ""))
+    if host not in LOOPBACK and not users and not allow_anonymous:
+        raise IngestError(
+            f"Refusing to share the planner on '{host}' without sign-in: "
+            f"anyone on the network could read and change the plan. Set "
+            f"PLAN_WEB_USERS=name:password first, or add --allow-anonymous "
+            f"if the network is trusted.")
+
+    shown = "localhost" if host in ("0.0.0.0", "::") else host
+    click.echo(f"Reorder Planner is running at http://{shown}:{port}")
+    click.echo(f"Data folder: {Path(data_dir).resolve()}")
+    click.echo("Sign-in: " + (f"required ({len(users)} user(s))" if users
+                             else "off (local use)"))
+    click.echo("Press Ctrl+C to stop.")
+    uvicorn.run(create_app(Path(data_dir), users), host=host, port=port,
+                log_level="warning")
 
 
 if __name__ == "__main__":

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+from copy import copy
 from datetime import datetime
 from pathlib import Path
 from typing import Optional, Sequence
@@ -12,6 +13,7 @@ from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.worksheet import Worksheet
 
+from .ingest import euro
 from .models import (EngineConfig, Gate, ParseResult, SkuRecord, Urgency)
 
 HEADER_FILL = PatternFill("solid", fgColor="1B4F72")
@@ -52,19 +54,35 @@ def write_table(ws: Worksheet, headers: Sequence[str], rows: Sequence[Sequence],
             cell.fill = HEADER_FILL
             cell.alignment = Alignment(vertical="center")
 
+    # Resolving a style is the slow part of openpyxl, and a sheet only has
+    # a handful of distinct (number format, row fill) combinations — build
+    # each once and stamp it onto the remaining cells.
+    styles: dict[tuple, object] = {}
     for r, row in enumerate(rows, start=start_row + 1):
         fill = row_fills[r - start_row - 1] if row_fills else None
         for c, value in enumerate(row, start=1):
             cell = ws.cell(row=r, column=c, value=_cell_value(value))
+            if cell.data_type == "f":
+                # Text from the ERP that happens to start with "=" must
+                # stay text, never become a live formula in the workbook.
+                cell.data_type = "s"
             if not styled:
+                continue
+            numeric = isinstance(value, (int, float))
+            fmt = formats[c - 1] if numeric else None
+            key = (fmt, id(fill))
+            cached = styles.get(key)
+            if cached is not None:
+                cell._style = copy(cached)
                 continue
             cell.font = BODY_FONT
             if fill is not None:
                 cell.fill = fill
-            if formats[c - 1] == "qty" and isinstance(value, (int, float)):
+            if fmt == "qty":
                 cell.number_format = QTY_FMT
-            elif formats[c - 1] == "cur" and isinstance(value, (int, float)):
+            elif fmt == "cur":
                 cell.number_format = CUR_FMT
+            styles[key] = copy(cell._style)
 
     if styled:
         last_col = get_column_letter(len(headers))
@@ -138,7 +156,7 @@ def _summary_tab(ws: Worksheet, records: list[SkuRecord],
             seg = [x for x in records if x.abc == abc and x.xyz == xyz]
             value = sum(x.stock_value for x in seg)
             cell = ws.cell(row=r, column=c,
-                           value=f"{len(seg)} | {value:,.0f}")
+                           value=f"{len(seg)} | {euro(value)}")
             cell.font = BODY_FONT
             cell.alignment = Alignment(horizontal="center")
 
@@ -211,7 +229,7 @@ def exception_rows(records: list[SkuRecord], config: EngineConfig) -> list[list]
                 f"16 weeks. Consider clearance and set ROP to 0.")
         if r.urgency == Urgency.EXCESS:
             add(r, "Excess stock",
-                f"About {r.days_of_stock:,.0f} days of stock — more than "
+                f"About {euro(r.days_of_stock)} days of stock — more than "
                 f"twice the {config.target_stock_days}-day target. Pause "
                 f"reordering.")
         if r.gate == Gate.REVIEW:

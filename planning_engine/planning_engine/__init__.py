@@ -7,7 +7,7 @@ from .models import EngineConfig, SkuRecord
 from .reorder import run_reorder
 from .urgency import run_urgency
 
-__version__ = "1.0.0"
+__version__ = "1.1.0"
 
 
 def run_pipeline(records: list[SkuRecord], config: EngineConfig) -> None:

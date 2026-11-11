@@ -81,9 +81,18 @@ def parse_bool(val) -> bool:
     return str(val).strip().lower() in TRUTHY
 
 
+def euro(n: float) -> str:
+    """Whole number with European thousands dots: 3877.4 -> '3.877'.
+
+    Every number written into a sentence for a buyer goes through this,
+    so text never disagrees with the (European) data it sits next to.
+    """
+    return f"{n:,.0f}".replace(",", ".")
+
+
 def _euro_row_no(n: int) -> str:
     """Row numbers in messages use the same thousands style as the data."""
-    return f"{n:,}".replace(",", ".")
+    return euro(n)
 
 
 class _BadCell(Exception):

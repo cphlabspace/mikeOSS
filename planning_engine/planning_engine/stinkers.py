@@ -10,6 +10,7 @@ from typing import Optional
 from openpyxl import Workbook
 from openpyxl.styles import PatternFill
 
+from .ingest import euro
 from .models import EngineConfig, SkuRecord
 from .report import (BODY_FONT, HEADER_FILL, HEADER_FONT, TITLE_FONT,
                      rop_mismatch, write_table)
@@ -90,7 +91,7 @@ def find_stinkers(records: list[SkuRecord], config: EngineConfig,
 
         if no_sales and r.physical_inventory > 0:
             add(r, "DEAD STOCK", "high",
-                f"{r.physical_inventory} pcs ({r.stock_value:,.0f} value) "
+                f"{euro(r.physical_inventory)} pcs (stock value {euro(r.stock_value)}) "
                 f"with zero sales in 16 weeks.")
         if no_sales and r.current_rop > 0:
             add(r, "GHOST ROP", "high",
@@ -99,7 +100,7 @@ def find_stinkers(records: list[SkuRecord], config: EngineConfig,
         if (not no_sales and not math.isinf(r.days_of_stock)
                 and r.days_of_stock > config.stinker_excess_days):
             add(r, "EXCESS", "medium",
-                f"About {r.days_of_stock:,.0f} days of stock "
+                f"About {euro(r.days_of_stock)} days of stock "
                 f"(> {config.stinker_excess_days}).")
         if (not no_sales
                 and rop_mismatch(r.current_rop, r.rop,

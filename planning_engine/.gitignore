@@ -3,6 +3,9 @@ planning_*.xlsx
 stinkers_*.xlsx
 run_log.txt
 
+# Web app data (uploads, overrides, activity log)
+planning_data/
+
 # Python
 __pycache__/
 *.py[cod]
