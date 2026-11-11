@@ -5,7 +5,7 @@ from __future__ import annotations
 import enum
 import math
 from pathlib import Path
-from typing import Optional
+from typing import Literal, Optional
 
 import yaml
 from pydantic import BaseModel, Field, field_validator
@@ -121,6 +121,13 @@ class EngineConfig(BaseModel):
     abc_b_share: float = 0.15
     rop_mismatch_factor: float = 5.0
     stinker_excess_days: int = 180
+    # "statistical": forecast-based demand, forecast-error safety stock,
+    # bias-corrected Croston + negative-binomial reorder points.
+    # "classic": the original 16-week-average formulas.
+    model_profile: Literal["statistical", "classic"] = "statistical"
+    # Lead-time uncertainty as a coefficient of variation (std dev of the
+    # lead time / lead time). 0 = lead times are treated as exact.
+    lead_time_cv: float = 0.0
     service_levels: dict[str, ServiceLevel] = Field(
         default_factory=lambda: dict(DEFAULT_SERVICE_LEVELS))
     columns: dict[str, str] = Field(default_factory=lambda: dict(DEFAULT_COLUMNS))
@@ -133,6 +140,13 @@ class EngineConfig(BaseModel):
     def _positive_days(cls, v: int) -> int:
         if v <= 0:
             raise ValueError("must be a positive number of days")
+        return v
+
+    @field_validator("lead_time_cv")
+    @classmethod
+    def _cv_range(cls, v: float) -> float:
+        if not 0 <= v <= 1:
+            raise ValueError("must be between 0 and 1")
         return v
 
     def z_for_segment(self, abc: str, xyz: str) -> float:
@@ -240,6 +254,13 @@ class SkuRecord(BaseModel):
     rop: Optional[int] = None
     roq: Optional[int] = None
     review_note: str = ""
+    # How the numbers were produced (for the audit trail / explanations).
+    forecast_model: str = ""        # mean | ses | damped_trend | croston | sba
+    distribution: str = ""          # normal | negative_binomial | poisson
+    forecast_alpha: Optional[float] = None
+    ltd_mean: float = 0.0           # expected demand over the lead time
+    ltd_std: float = 0.0            # its standard deviation
+    service_level: Optional[float] = None
 
     # ---- urgency / position -----------------------------------------------
     inventory_position: int = 0

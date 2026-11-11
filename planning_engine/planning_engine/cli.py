@@ -248,8 +248,9 @@ def item_cmd(file, item_no):
     click.echo(f"Reorder point  : model {r.rop if r.rop is not None else '—'} "
                f"vs ERP {r.current_rop}   |   Reorder qty: model "
                f"{r.roq if r.roq is not None else '—'} vs ERP {r.current_roq}"
-               f"   (method: {r.method.value}, confidence: "
-               f"{r.confidence.value})")
+               f"   (method: {r.method.value}"
+               + (f", model: {r.forecast_model}" if r.forecast_model else "")
+               + f", confidence: {r.confidence.value})")
     click.echo(f"Urgency        : {r.urgency.value if r.urgency else '—'}"
                + (f", order {r.po_qty} pcs" if r.po_qty > 0 else ""))
     click.echo()

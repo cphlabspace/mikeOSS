@@ -30,7 +30,8 @@ def _prep(rec, abc, xyz, pattern):
 # ---------------------------------------------------------------------------
 
 def test_standard_rop_roq_hand_calc():
-    cfg = EngineConfig()  # target 40, order_freq 14, lead default 14
+    # Classic profile; target 40, order_freq 14, lead default 14.
+    cfg = EngineConfig(model_profile="classic")
     # Series alternates 40/60, 16 weeks. Segment AX -> z = 2.33, lead 14.
     #   mean weekly       = 50              -> daily_rate = 50/7 = 7.142857
     #   sample std (n-1)  = sqrt(1600/15)   = 10.327956
@@ -66,22 +67,22 @@ def test_croston_rate_hand_calc():
     #   alpha     = 0.15, z0 = 12, p0 = 3
     #   z: 12 -> 12.3 -> 12.105 -> 12.23925 -> 12.2033625
     #   p:  3 ->  3.0 ->  3.0   ->  3.0     ->  2.85
-    #   rate = (12.2033625 / 2.85) / 7 = 0.611647
+    #   rate = (12.2033625 / 2.85) / 7 = 0.611697
     weeks = [0, 0, 12, 0, 0, 14, 0, 0, 11, 0, 0, 13, 0, 12, 0, 0]
     rate = croston_rate(weeks, alpha=0.15)
     assert rate == pytest.approx((12.2033625 / 2.85) / 7, rel=1e-6)
 
 
 def test_croston_rop_roq_hand_calc():
-    cfg = EngineConfig()
-    # Same series, segment CZ -> z = 1.28, lead 14.
-    #   daily_rate (Croston)      = 0.611647
+    cfg = EngineConfig(model_profile="classic")
+    # Classic profile. Same series, segment CZ -> z = 1.28, lead 14.
+    #   daily_rate (Croston)      = 0.611697
     #   daily_std (standard) of the series:
     #     mean = 62/16 = 3.875, sample std = sqrt(533.75/15) = 5.965178
     #     daily_std = 5.965178/sqrt(7) = 2.254784
     #   safety = 1.28 * 2.254784 * sqrt(14) = 10.7997
-    #   ROP = ceil(0.611647*14 + 10.7997) = ceil(19.3635) = 20
-    #   ROQ = ceil(0.611647*14)           = ceil(8.5631)  = 9
+    #   ROP = ceil(0.611697*14 + 10.7997) = ceil(19.3635) = 20
+    #   ROQ = ceil(0.611697*14)           = ceil(8.5638)  = 9
     weeks = [0, 0, 12, 0, 0, 14, 0, 0, 11, 0, 0, 13, 0, 12, 0, 0]
     rec = make_record(weeks, lead_time_days=14)
     _prep(rec, "C", "Z", Pattern.INTERMITTENT)

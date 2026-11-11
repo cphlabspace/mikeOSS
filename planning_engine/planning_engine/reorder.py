@@ -1,14 +1,32 @@
 """Stage 2: reorder point / reorder quantity engines.
 
 Three methods, routed by demand pattern:
-  standard  (smooth, erratic)   — normal-approximation safety stock
-  croston   (intermittent)      — Croston's method for the demand rate
+  standard  (smooth, erratic)   — normal lead-time demand
+  croston   (intermittent)      — Croston-type demand rate
   min_max   (lumpy)             — max-week heuristic, human review
 
+Two model profiles share the same formula shapes
+
+    ROP = ceil(expected lead-time demand + safety stock)
+    ROQ = ceil(daily_rate x order_frequency_days)
+
+and differ in the estimators behind them:
+
+  classic      daily_rate = 16-week average; safety stock =
+               z x std(weekly)/sqrt(7) x sqrt(L); Croston rate for
+               intermittent items with the same normal safety stock.
+  statistical  daily_rate from the best-fitting exponential-smoothing
+               model (level / SES / damped trend); safety stock from the
+               forecast-error variance over the lead time; intermittent
+               items use the Syntetos-Boylan corrected Croston rate and a
+               negative-binomial quantile as the reorder point.
+
+Both add lead-time uncertainty when lead_time_cv > 0:
+    var(lead-time demand) += (daily_rate x lead_time_cv x L)^2
+
 Design rule (do not "optimize"): ROQ is the standing per-cycle
-replenishment quantity, daily_rate x order_frequency_days. It never
-depends on the current stock position; immediate needs are covered by
-the PO quantity computed in urgency.py.
+replenishment quantity. It never depends on the current stock position;
+immediate needs are covered by the PO quantity computed in urgency.py.
 """
 
 from __future__ import annotations
@@ -17,6 +35,7 @@ import math
 import statistics
 from typing import Sequence
 
+from .forecast import discrete_quantile, sba_factor, select_forecast
 from .models import (Confidence, EngineConfig, Gate, Method, Pattern,
                      SkuRecord, Trend)
 
@@ -138,19 +157,82 @@ def compute_reorder(record: SkuRecord, config: EngineConfig) -> None:
         record.method = Method.NONE
         return
 
-    if record.pattern == Pattern.INTERMITTENT:
-        record.method = Method.CROSTON
-        record.daily_rate = croston_rate(series, config.croston_alpha)
-        if record.active_weeks < 6:
-            record.confidence = Confidence.LOW
-    else:  # smooth or erratic
-        record.method = Method.STANDARD
+    record.method = (Method.CROSTON
+                     if record.pattern == Pattern.INTERMITTENT
+                     else Method.STANDARD)
+    if record.method == Method.CROSTON and record.active_weeks < 6:
+        record.confidence = Confidence.LOW
 
-    z = config.z_for_segment(record.abc, record.xyz)
-    lead = record.lead_time_days
-    record.safety_stock = z * record.daily_std * math.sqrt(lead)
-    record.rop = math.ceil(record.daily_rate * lead + record.safety_stock)
+    level = config.service_levels[record.segment]
+    record.service_level = level.service_level
+    if config.model_profile == "classic":
+        _classic(record, config, series, level.z_score)
+    else:
+        _statistical(record, config, series, level.z_score,
+                     level.service_level)
     record.roq = math.ceil(record.daily_rate * config.order_frequency_days)
+
+
+def _lead_time_variance(daily_rate: float, lead: int,
+                        config: EngineConfig) -> float:
+    """Extra lead-time-demand variance from an uncertain lead time."""
+    return (daily_rate * config.lead_time_cv * lead) ** 2
+
+
+def _classic(record: SkuRecord, config: EngineConfig, series: Sequence[int],
+             z: float) -> None:
+    """The original formulas: 16-week average and sqrt(L) safety stock."""
+    lead = record.lead_time_days
+    if record.method == Method.CROSTON:
+        record.daily_rate = croston_rate(series, config.croston_alpha)
+        record.forecast_model = "croston"
+    else:
+        record.forecast_model = "mean"
+    record.distribution = "normal"
+    record.ltd_mean = record.daily_rate * lead
+    record.ltd_std = math.sqrt(
+        record.daily_std ** 2 * lead
+        + _lead_time_variance(record.daily_rate, lead, config))
+    record.safety_stock = z * record.ltd_std
+    record.rop = math.ceil(record.ltd_mean + record.safety_stock)
+
+
+def _statistical(record: SkuRecord, config: EngineConfig,
+                 series: Sequence[int], z: float, service_level: float) -> None:
+    lead = record.lead_time_days
+    weeks = lead / 7
+
+    if record.method == Method.CROSTON:
+        # Syntetos-Boylan Approximation: Croston's rate is biased upwards
+        # by a factor 1/(1 - alpha/2); correct it.
+        record.daily_rate = (croston_rate(series, config.croston_alpha)
+                             * sba_factor(config.croston_alpha))
+        record.forecast_model = "sba"
+        record.forecast_alpha = config.croston_alpha
+        weekly_variance = statistics.variance(series) if len(series) > 1 else 0.0
+        record.ltd_mean = record.daily_rate * lead
+        variance = (weekly_variance * weeks
+                    + _lead_time_variance(record.daily_rate, lead, config))
+        record.ltd_std = math.sqrt(variance)
+        # Intermittent lead-time demand is skewed and discrete: take the
+        # service-level quantile of a negative binomial, not mean + z*sigma.
+        record.rop, record.distribution = discrete_quantile(
+            record.ltd_mean, variance, service_level)
+        record.safety_stock = max(0.0, record.rop - record.ltd_mean)
+        return
+
+    forecast = select_forecast(series)
+    record.forecast_model = forecast.model
+    record.forecast_alpha = forecast.alpha if forecast.model != "mean" else None
+    record.distribution = "normal"
+    record.ltd_mean = forecast.cumulative(weeks)
+    record.daily_rate = record.ltd_mean / lead if lead else 0.0
+    record.daily_std = forecast.sigma / math.sqrt(7)
+    record.ltd_std = math.sqrt(
+        forecast.cumulative_variance(weeks)
+        + _lead_time_variance(record.daily_rate, lead, config))
+    record.safety_stock = z * record.ltd_std
+    record.rop = math.ceil(record.ltd_mean + record.safety_stock)
 
 
 def run_reorder(records: list[SkuRecord], config: EngineConfig) -> None:

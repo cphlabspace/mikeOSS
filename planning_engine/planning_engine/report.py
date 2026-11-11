@@ -294,7 +294,9 @@ def full_data_headers(week_labels: list[str]) -> list[str]:
                "Gate", "Gate reason", "Method", "Confidence", "Daily rate",
                "Safety stock", "ROP", "ROQ", "Inventory position",
                "Days of stock", "PO qty", "PO value", "Urgency", "NPI",
-               "Zero cost", "Negative inventory"])
+               "Zero cost", "Negative inventory", "Forecast model",
+               "Demand distribution", "Lead-time demand",
+               "Lead-time demand std"])
 
 
 def full_data_row(r: SkuRecord) -> list:
@@ -319,7 +321,9 @@ def full_data_row(r: SkuRecord) -> list:
                r.urgency.value if r.urgency else "",
                "yes" if r.is_npi else "no",
                "yes" if r.zero_cost else "no",
-               "yes" if r.negative_inventory else "no"])
+               "yes" if r.negative_inventory else "no",
+               r.forecast_model, r.distribution, round(r.ltd_mean, 1),
+               round(r.ltd_std, 1)])
 
 
 def _full_data_formats(week_count: int) -> list:
@@ -328,7 +332,8 @@ def _full_data_formats(week_count: int) -> list:
             + ["qty"] * week_count
             + ["qty", "qty", "cur", None, None, None, None, None, None,
                None, None, None, None, None, None, None, None, "qty", "qty",
-               "qty", "qty", "qty", "cur", None, None, None, None])
+               "qty", "qty", "qty", "cur", None, None, None, None,
+               None, None, "qty", "qty"])
 
 
 # ---------------------------------------------------------------------------
@@ -336,8 +341,13 @@ def _full_data_formats(week_count: int) -> list:
 # ---------------------------------------------------------------------------
 
 def write_workbook(parse_result: ParseResult, config: EngineConfig,
-                   out_dir: Path, source_name: str) -> Path:
-    """Write the six-tab planning workbook; returns its path."""
+                   out_dir: Path, source_name: str,
+                   erp_rows: Optional[Sequence[Sequence]] = None) -> Path:
+    """Write the six-tab planning workbook; returns its path.
+
+    erp_rows, when given, replaces the ERP Upload rows (Item No., ROP,
+    ROQ). The web app uses it to export planner-approved overrides.
+    """
     records = parse_result.records
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -359,8 +369,9 @@ def write_workbook(parse_result: ParseResult, config: EngineConfig,
     write_table(wb.create_sheet("vs Current ROP"), VS_HEADERS,
                 _vs_current_rows(records), VS_FORMATS)
 
-    upload = [[r.item_no, r.rop, r.roq] for r in records
-              if r.gate == Gate.STOCK and r.rop is not None]
+    upload = (list(erp_rows) if erp_rows is not None else
+              [[r.item_no, r.rop, r.roq] for r in records
+               if r.gate == Gate.STOCK and r.rop is not None])
     write_table(wb.create_sheet("ERP Upload"),
                 ["Item No.", "Reorder Point", "Reorder Qty."],
                 upload, styled=False)

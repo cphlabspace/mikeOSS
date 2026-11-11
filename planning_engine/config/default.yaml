@@ -18,6 +18,20 @@ outlier_cap_multiple: 3.0
 # Croston's method smoothing constant for intermittent demand.
 croston_alpha: 0.15
 
+# Which statistical models to use.
+#   statistical  forecast-based demand (level / exponential smoothing /
+#                damped trend, picked per item), safety stock from forecast
+#                error, bias-corrected Croston (SBA) with a negative-binomial
+#                reorder point for intermittent demand.
+#   classic      the original 16-week-average formulas.
+model_profile: statistical
+
+# Lead-time uncertainty: standard deviation of the lead time as a share of
+# the lead time (0.2 = "a 60-day lane typically varies by +/- 12 days").
+# 0 treats lead times as exact. Raising it adds safety stock, most of all
+# on long lanes — set it from measured supplier performance.
+lead_time_cv: 0.0
+
 # ABC revenue split (cumulative Pareto shares).
 abc_a_share: 0.80
 abc_b_share: 0.15            # B covers the next 15% (so A+B = 95%)
